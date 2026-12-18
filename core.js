@@ -491,13 +491,15 @@ function parseTranscript(raw) {
     return out;
   }
   const isName = x => x.length <= 50 && !/[.!?,;:]$/.test(x) && x.split(/\s+/).length <= 5 && x.split(/\s+/).every(w => /^[A-ZÀ-Ý]/.test(w) || /^(da|de|do|das|dos|e)$/.test(w));
-  let t = 0, who = '';
+  let t = 0, who = '', seen = false;
+  const hasTs = /^\[?(\d{1,2}:){1,2}\d{2}|\s(\d{1,2}:){1,2}\d{2}\s*$/m.test(raw);
   for (let line of raw.split('\n')) {
     line = line.trim(); if (!line) continue;
     let mm = line.match(/^(.{2,60}?)\s+((?:\d{1,2}:)?\d{1,2}:\d{2})$/);
-    if (mm && isName(mm[1].trim())) { who = mm[1].trim(); t = tsMs(mm[2]); continue; }
+    if (mm && isName(mm[1].trim())) { who = mm[1].trim(); t = tsMs(mm[2]); seen = true; continue; }
     mm = line.match(/^\[?((?:\d{1,2}:)?\d{1,2}:\d{2})(?:[.,]\d+)?\]?\s*/);
-    if (mm) { t = tsMs(mm[1]); line = line.slice(mm[0].length).trim(); if (!line) continue; }
+    if (mm) { t = tsMs(mm[1]); seen = true; line = line.slice(mm[0].length).trim(); if (!line) continue; }
+    if (hasTs && !seen) continue; /* cabeçalho do documento (título, data) antes da primeira fala */
     const c = line.match(/^([^:]{2,40}):\s+(.+)$/);
     if (c && isName(c[1].trim())) { who = c[1].trim(); line = c[2]; }
     else if (isName(line)) { who = line; continue; }
